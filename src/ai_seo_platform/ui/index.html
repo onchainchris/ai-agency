@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI SEO Platform</title>
+  <style>
+    :root {
+      --bg: #f3efe7;
+      --panel: #fffaf2;
+      --ink: #1a211b;
+      --muted: #5c675f;
+      --line: #d8cfbf;
+      --accent: #116466;
+      --accent-2: #d97d54;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Iowan Old Style", "Palatino Linotype", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(217,125,84,0.18), transparent 24rem),
+        linear-gradient(180deg, #f4f0e8 0%, var(--bg) 100%);
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      min-height: 100vh;
+    }
+    aside, main {
+      padding: 24px;
+    }
+    aside {
+      border-right: 1px solid var(--line);
+      background: rgba(255,250,242,0.85);
+      backdrop-filter: blur(10px);
+    }
+    main {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+    h1, h2, h3 { margin: 0 0 12px; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 20px; }
+    .muted { color: var(--muted); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(26,33,27,0.06);
+    }
+    .stack { display: grid; gap: 12px; }
+    button, select {
+      font: inherit;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--ink);
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .list {
+      display: grid;
+      gap: 8px;
+      max-height: 60vh;
+      overflow: auto;
+    }
+    .item {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.75);
+      cursor: pointer;
+    }
+    .item.active {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .metric {
+      padding: 12px;
+      border-radius: 12px;
+      background: white;
+      border: 1px solid var(--line);
+    }
+    .metric strong {
+      display: block;
+      font-size: 28px;
+      margin-top: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    code {
+      font-family: "SFMono-Regular", Menlo, monospace;
+      font-size: 12px;
+      background: rgba(17,100,102,0.08);
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .status {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(17,100,102,0.1);
+      color: var(--accent);
+      font-size: 12px;
+    }
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="stack">
+      <div>
+        <h1>AI SEO</h1>
+        <div class="muted">Internal audit console</div>
+      </div>
+      <div class="card stack">
+        <label for="projectSelect">Project</label>
+        <select id="projectSelect"></select>
+        <div class="actions">
+          <button id="refreshProjects" class="secondary">Refresh</button>
+          <button id="refreshAudits" class="secondary">Reload Audits</button>
+        </div>
+      </div>
+      <div class="card stack">
+        <div class="actions">
+          <button id="createAudit" class="primary">Create Audit</button>
+          <button id="runInline" class="secondary">Run Selected Audit</button>
+        </div>
+        <div class="muted">Uses the first available audit profile for the selected project.</div>
+      </div>
+      <div class="card stack">
+        <h2>Audits</h2>
+        <div id="auditList" class="list"></div>
+      </div>
+    </aside>
+    <main>
+      <section class="card stack">
+        <div>
+          <h2 id="auditTitle">No Audit Selected</h2>
+          <div id="auditMeta" class="muted">Choose a project and audit to inspect.</div>
+        </div>
+        <div class="grid" id="scoreGrid"></div>
+      </section>
+      <section class="grid">
+        <div class="card stack">
+          <h3>Recommendations</h3>
+          <div id="recommendations"></div>
+        </div>
+        <div class="card stack">
+          <h3>Validation Plans</h3>
+          <div id="validationPlans"></div>
+        </div>
+      </section>
+      <section class="grid">
+        <div class="card stack">
+          <h3>Visibility</h3>
+          <div id="visibilityTable"></div>
+        </div>
+        <div class="card stack">
+          <h3>Issues</h3>
+          <div id="issuesTable"></div>
+        </div>
+      </section>
+      <section class="grid">
+        <div class="card stack">
+          <h3>Reports</h3>
+          <div id="reportsPanel"></div>
+        </div>
+        <div class="card stack">
+          <h3>Project Trends</h3>
+          <div id="trendsPanel"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const api = (path, options = {}) => fetch(`/v1${path}`, options).then(r => r.json());
+    let state = { projects: [], audits: [], selectedProject: null, selectedAudit: null };
+
+    function renderProjects() {
+      const select = document.getElementById("projectSelect");
+      select.innerHTML = "";
+      state.projects.forEach(project => {
+        const option = document.createElement("option");
+        option.value = project.id;
+        option.textContent = project.name;
+        if (state.selectedProject && state.selectedProject.id === project.id) option.selected = true;
+        select.appendChild(option);
+      });
+    }
+
+    function renderAudits() {
+      const list = document.getElementById("auditList");
+      list.innerHTML = "";
+      state.audits.forEach(audit => {
+        const item = document.createElement("div");
+        item.className = `item${state.selectedAudit && state.selectedAudit.id === audit.id ? " active" : ""}`;
+        item.innerHTML = `<div><strong>${audit.status}</strong></div><div class="muted">${audit.id}</div>`;
+        item.onclick = async () => {
+          state.selectedAudit = audit;
+          renderAudits();
+          await loadAuditDetails();
+        };
+        list.appendChild(item);
+      });
+    }
+
+    function metric(label, value, detail = "") {
+      return `<div class="metric"><div class="muted">${label}</div><strong>${value ?? "0"}</strong><div class="muted">${detail}</div></div>`;
+    }
+
+    async function loadProjects() {
+      const response = await api("/projects");
+      state.projects = response.data || [];
+      if (!state.selectedProject && state.projects.length) state.selectedProject = state.projects[0];
+      renderProjects();
+      await loadAudits();
+    }
+
+    async function loadAudits() {
+      const projectId = document.getElementById("projectSelect").value || state.selectedProject?.id;
+      if (!projectId) return;
+      state.selectedProject = state.projects.find(project => project.id === projectId) || null;
+      const response = await api(`/projects/${projectId}/audits`);
+      state.audits = response.data || [];
+      if (!state.selectedAudit && state.audits.length) state.selectedAudit = state.audits[0];
+      renderAudits();
+      if (state.selectedAudit) await loadAuditDetails();
+    }
+
+    async function loadAuditDetails() {
+      if (!state.selectedAudit) return;
+      const auditId = state.selectedAudit.id;
+      const [scorecard, recommendations, validationPlans, engineVisibility, issues, reports, trends] = await Promise.all([
+        api(`/audits/${auditId}/scorecard`),
+        api(`/audits/${auditId}/recommendations`),
+        api(`/audits/${auditId}/validation-plans`),
+        api(`/audits/${auditId}/engine-visibility`),
+        api(`/audits/${auditId}/page-issues`),
+        api(`/audits/${auditId}/reports`),
+        api(`/projects/${state.selectedProject.id}/trends`)
+      ]);
+
+      document.getElementById("auditTitle").textContent = `Audit ${auditId}`;
+      document.getElementById("auditMeta").innerHTML = `<span class="status">${state.selectedAudit.status}</span>`;
+
+      const score = scorecard.data || {};
+      const payload = score.score_payload_json || {};
+      document.getElementById("scoreGrid").innerHTML = [
+        metric("Overall Score", score.overall_score || "0"),
+        metric("Eligibility", score.average_eligibility_score || "0"),
+        metric("Extractability", score.average_extractability_score || "0"),
+        metric("Visibility", payload.average_visibility_score || "0"),
+        metric("Pages", score.page_count || "0"),
+        metric("Issues", score.issue_count || "0")
+      ].join("");
+
+      document.getElementById("recommendations").innerHTML = renderMiniTable(
+        ["Priority", "Title", "Pages"],
+        (recommendations.data || []).map(item => [item.priority, item.title, item.affected_page_count])
+      );
+      document.getElementById("validationPlans").innerHTML = renderMiniTable(
+        ["Metric", "Target", "Days"],
+        (validationPlans.data || []).map(item => [item.metric_name, item.target_value, item.check_after_days])
+      );
+      document.getElementById("visibilityTable").innerHTML = renderMiniTable(
+        ["Engine", "Visibility", "Citation Rate"],
+        (engineVisibility.data || []).map(item => [item.engine_id, item.visibility_score, item.citation_rate])
+      );
+      document.getElementById("issuesTable").innerHTML = renderMiniTable(
+        ["Severity", "Code", "Message"],
+        (issues.data || []).slice(0, 12).map(item => [item.severity, item.code, item.message])
+      );
+      document.getElementById("reportsPanel").innerHTML = renderMiniTable(
+        ["Type", "Status", "Artifact"],
+        (reports.data || []).map(item => [item.report_type, item.status, item.artifact_uri ? `<code>${item.artifact_uri}</code>` : ""])
+      );
+      document.getElementById("trendsPanel").innerHTML = renderMiniTable(
+        ["Audit", "Overall", "Visibility"],
+        (trends.data || []).slice(0, 10).map(item => [item.audit_run_id, item.overall_score, item.visibility_score])
+      );
+    }
+
+    function renderMiniTable(headers, rows) {
+      if (!rows.length) return `<div class="muted">No data yet.</div>`;
+      const thead = headers.map(header => `<th>${header}</th>`).join("");
+      const tbody = rows.map(row => `<tr>${row.map(cell => `<td>${cell ?? ""}</td>`).join("")}</tr>`).join("");
+      return `<table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>`;
+    }
+
+    async function createAudit() {
+      const projectId = document.getElementById("projectSelect").value;
+      if (!projectId) return;
+      const profiles = await api(`/projects/${projectId}/audit-profiles`);
+      const firstProfile = (profiles.data || [])[0];
+      if (!firstProfile) {
+        alert("Create an audit profile first.");
+        return;
+      }
+      await api(`/projects/${projectId}/audits`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ audit_profile_id: firstProfile.id, trigger_type: "manual" })
+      });
+      state.selectedAudit = null;
+      await loadAudits();
+    }
+
+    async function runSelectedAudit() {
+      if (!state.selectedAudit) return;
+      await api(`/audits/${state.selectedAudit.id}/run-now`, { method: "POST" });
+      await loadAudits();
+    }
+
+    document.getElementById("refreshProjects").onclick = loadProjects;
+    document.getElementById("refreshAudits").onclick = loadAudits;
+    document.getElementById("projectSelect").onchange = loadAudits;
+    document.getElementById("createAudit").onclick = createAudit;
+    document.getElementById("runInline").onclick = runSelectedAudit;
+    loadProjects();
+  </script>
+</body>
+</html>
